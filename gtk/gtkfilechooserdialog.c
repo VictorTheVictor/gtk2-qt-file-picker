@@ -22,6 +22,7 @@
 #include "config.h"
 #include "gtkfilechooserprivate.h"
 #include "gtkfilechooserdialog.h"
+#include "gtkqtfiledialog.h"
 #include "gtkfilechooserwidget.h"
 #include "gtkfilechooserutils.h"
 #include "gtkfilechooserembed.h"
@@ -49,14 +50,17 @@ static void     gtk_file_chooser_dialog_get_property (GObject               *obj
 						      GValue                *value,
 						      GParamSpec            *pspec);
 
+static void     gtk_file_chooser_dialog_show         (GtkWidget             *widget);
+static void     gtk_file_chooser_dialog_hide         (GtkWidget             *widget);
 static void     gtk_file_chooser_dialog_map          (GtkWidget             *widget);
+static void     gtk_file_chooser_dialog_unmap        (GtkWidget             *widget);
 
 static void response_cb (GtkDialog *dialog,
 			 gint       response_id);
 
 G_DEFINE_TYPE_WITH_CODE (GtkFileChooserDialog, gtk_file_chooser_dialog, GTK_TYPE_DIALOG,
 			 G_IMPLEMENT_INTERFACE (GTK_TYPE_FILE_CHOOSER,
-						_gtk_file_chooser_delegate_iface_init))
+						_gtk_qt_file_dialog_iface_init))
 
 static void
 gtk_file_chooser_dialog_class_init (GtkFileChooserDialogClass *class)
@@ -69,7 +73,10 @@ gtk_file_chooser_dialog_class_init (GtkFileChooserDialogClass *class)
   gobject_class->get_property = gtk_file_chooser_dialog_get_property;
   gobject_class->finalize = gtk_file_chooser_dialog_finalize;
 
+  widget_class->show      = gtk_file_chooser_dialog_show;
+  widget_class->hide      = gtk_file_chooser_dialog_hide;
   widget_class->map       = gtk_file_chooser_dialog_map;
+  widget_class->unmap     = gtk_file_chooser_dialog_unmap;
 
   _gtk_file_chooser_install_properties (gobject_class);
 
@@ -349,6 +356,35 @@ ensure_default_response (GtkFileChooserDialog *dialog)
 			 dialog);
 }
 
+static void
+show_gtk (GtkWidget *widget)
+{
+  GTK_WIDGET_CLASS (gtk_file_chooser_dialog_parent_class)->show (widget);
+}
+
+/* Qt's file dialog instead, on a desktop made with Qt */
+static void
+gtk_file_chooser_dialog_show (GtkWidget *widget)
+{
+  if (!_gtk_qt_file_dialog_show (widget, GTK_FILE_CHOOSER_DIALOG (widget)->priv->widget, show_gtk))
+    show_gtk (widget);
+}
+
+static void
+gtk_file_chooser_dialog_hide (GtkWidget *widget)
+{
+  if (!_gtk_qt_file_dialog_hide (widget))
+    GTK_WIDGET_CLASS (gtk_file_chooser_dialog_parent_class)->hide (widget);
+}
+
+static void
+gtk_file_chooser_dialog_unmap (GtkWidget *widget)
+{
+  /* If it was Qt's, there is no window. */
+  if (gtk_widget_get_mapped (widget))
+    GTK_WIDGET_CLASS (gtk_file_chooser_dialog_parent_class)->unmap (widget);
+}
+
 /* GtkWidget::map handler */
 static void
 gtk_file_chooser_dialog_map (GtkWidget *widget)
@@ -375,6 +411,7 @@ response_cb (GtkDialog *dialog,
   /* Act only on response IDs we recognize */
   if (is_stock_accept_response_id (response_id)
       && !priv->response_requested
+      && !_gtk_qt_file_dialog_is_responding (GTK_FILE_CHOOSER_DIALOG (dialog))
       && !_gtk_file_chooser_embed_should_respond (GTK_FILE_CHOOSER_EMBED (priv->widget)))
     {
       g_signal_stop_emission_by_name (dialog, "response");

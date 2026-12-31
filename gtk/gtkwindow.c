@@ -35,6 +35,7 @@
 #include "gtkintl.h"
 
 #include "gtkprivate.h"
+#include "gtkqtfiledialog.h"
 #include "gtkrc.h"
 #include "gtkwindow.h"
 #include "gtkwindow-decorate.h"
@@ -6791,6 +6792,9 @@ gtk_window_present_with_time (GtkWindow *window,
   GtkWidget *widget;
 
   g_return_if_fail (GTK_IS_WINDOW (window));
+
+  if (_gtk_qt_file_dialog_present (window))
+    return;
 
   widget = GTK_WIDGET (window);
 

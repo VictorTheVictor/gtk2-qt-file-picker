@@ -381,6 +381,7 @@ gtk_private_h_sources =		\
 	gtkfilechooserembed.h	\
 	gtkfilechooserentry.h	\
 	gtkfilechooserprivate.h	\
+	gtkqtfiledialog.h	\
 	gtkfilechoosersettings.h \
 	gtkfilechooserutils.h	\
 	gtkfilesystem.h		\
@@ -479,6 +480,7 @@ gtk_base_c_sources =            \
 	gtkfilechooserbutton.c	\
 	gtkfilechooserdefault.c	\
 	gtkfilechooserdialog.c	\
+	gtkqtfiledialog.c	\
 	gtkfilechooserembed.c	\
 	gtkfilechooserentry.c	\
 	gtkfilechoosersettings.c \
